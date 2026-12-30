@@ -18,11 +18,16 @@ IEEE 1284.4 ثم أوامر EPSON-CTRL الأصلية) لأداء:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import threading
 import time
 
 import epson_core as core
+
+RESOURCE_DIR = getattr(core, "_RESOURCE_DIR", core.BASE_DIR)
+SCANS_DIR = os.path.join(core.BASE_DIR, "scans")
+REPORTS_DIR = os.path.join(core.BASE_DIR, "reports")
 
 CREDITS = "برمجة وتصميم: رئيس مهندسين عدنان سلطان - 07740851231"
 
@@ -397,6 +402,56 @@ def cmd_reset(dev: core.EpsonDevice, model: core.PrinterModel, auto_yes: bool,
     return 1
 
 
+def cmd_scan(db: core.ModelDatabase, dev: core.EpsonDevice, args) -> int:
+    import epson_scan as scanner
+
+    image = args.image
+    if image:
+        if not os.path.exists(image):
+            print("[!] ملف الصورة غير موجود: %s" % image)
+            return 1
+        print("[*] تحليل الصورة: %s" % image)
+    else:
+        os.makedirs(SCANS_DIR, exist_ok=True)
+        out = os.path.join(SCANS_DIR, "scan-%s.png" % time.strftime("%Y%m%d-%H%M%S"))
+        print("[*] البحث عن ماسح ضوئي (WIA) والمسح بدقة %d dpi ..." % args.dpi, flush=True)
+        ok, info = scanner.scan_to_file(out, args.scanner, args.dpi,
+                                        log=lambda m: print("    " + m, flush=True))
+        if not ok:
+            print("[!] فشل المسح الضوئي: %s" % info)
+            return 1
+        image = info
+        print("[✓] تم المسح: %s" % image)
+
+    model_name = args.model or ""
+    if not model_name:
+        try:
+            model, _parsed, _raw = detect_model(db, dev)
+            if model is not None:
+                model_name = model.name
+        except Exception:  # noqa: BLE001 - model name is informational only
+            pass
+    serial = ""
+    try:
+        snap = dev.read_status()
+        if snap.available and snap.status.valid and snap.status.serial:
+            serial = snap.status.serial
+    except Exception:  # noqa: BLE001
+        pass
+
+    try:
+        rep = scanner.analyze_image(image)
+    except Exception as exc:  # noqa: BLE001
+        print("[!] تعذّر تحليل الصورة: %s" % exc)
+        return 1
+    text, _summary = scanner.format_report_ar(rep, model_name, serial)
+    print()
+    print(text)
+    saved = scanner.write_report(REPORTS_DIR, text)
+    print("[i] حُفظ التقرير في: %s" % saved)
+    return 0 if rep.get("has_print") else 1
+
+
 def resolve_model(db: core.ModelDatabase, dev: core.EpsonDevice,
                   name_arg: str) -> core.PrinterModel:
     if name_arg:
@@ -426,12 +481,25 @@ def gui_main(db: core.ModelDatabase, dev: core.EpsonDevice,
              initial_model: core.PrinterModel = None) -> int:
     import queue
     import tkinter as tk
-    from tkinter import scrolledtext
+    from tkinter import messagebox, scrolledtext
 
     root = tk.Tk()
     root.title("صيانة طابعات إبسون — تنظيف الفوهات وتصفير الوسادة على مستوى الفيرموير")
     root.geometry("1080x830")
     root.minsize(960, 720)
+    try:
+        icon_ico = os.path.join(RESOURCE_DIR, "assets", "app.ico")
+        if os.path.exists(icon_ico):
+            root.iconbitmap(icon_ico)
+    except tk.TclError:
+        pass
+    try:
+        icon_png = os.path.join(RESOURCE_DIR, "assets", "app_icon.png")
+        if os.path.exists(icon_png):
+            root._icon_image = tk.PhotoImage(file=icon_png)
+            root.iconphoto(True, root._icon_image)
+    except tk.TclError:
+        pass
     try:
         root.tk.call("tk", "scaling", 1.1)
     except tk.TclError:
@@ -542,6 +610,20 @@ def gui_main(db: core.ModelDatabase, dev: core.EpsonDevice,
                             lambda: start(lambda: task_maintenance("nozzle")))
     b_nozzle.pack(fill="x", padx=12, pady=(3, 3))
     register(b_nozzle)
+
+    tk.Label(actions, text="فحص جودة الطباعة (ورقة اختبار ← مسح ضوئي ← تقرير)", font=("Segoe UI", 9),
+             bg=card_bg, fg=muted, anchor="e").pack(fill="x", padx=12, pady=(2, 0))
+    scan_row = tk.Frame(actions, bg=card_bg)
+    scan_row.pack(fill="x", padx=10, pady=(0, 2))
+    for c in range(2):
+        scan_row.columnconfigure(c, weight=1)
+    b_testpage = style_button(scan_row, "فتح ورقة اختبار A4", lambda: start(task_open_test_page))
+    b_testpage.grid(row=0, column=1, sticky="nsew", padx=3, pady=3)
+    register(b_testpage)
+    b_scan = style_button(scan_row, "مسح ضوئي + تقرير", lambda: start(task_scan_report),
+                          bg="#e8f5ee", fg_="#0b5a32", hover="#d6eedf")
+    b_scan.grid(row=0, column=0, sticky="nsew", padx=3, pady=3)
+    register(b_scan)
 
     sep = tk.Frame(actions, bg="#e2e8f0", height=1)
     sep.pack(fill="x", padx=12, pady=8)
@@ -1150,6 +1232,56 @@ def gui_main(db: core.ModelDatabase, dev: core.EpsonDevice,
         emit("reset_done", out)
         return out.success
 
+    def task_open_test_page():
+        import epson_scan as scanner
+
+        path = scanner.find_test_page()
+        if not path:
+            log("[!] لم يُعثر على ورقة الاختبار (extras/print-head-test-A4.html).")
+            return False
+        log("[*] فتح ورقة الاختبار A4 في المتصفح: %s" % path)
+        try:
+            os.startfile(path)  # noqa: S606 - opens the local HTML test page
+        except OSError as exc:
+            log("[!] تعذّر فتح ورقة الاختبار: %s" % exc)
+            return False
+        log("[i] اطبع الصفحة بمقاس A4 ومقياس 100% مع تفعيل «رسومات الخلفية»، ثم ضع الورقة على زجاج "
+            "الماسح واضغط «مسح ضوئي + تقرير».")
+        return True
+
+    def task_scan_report():
+        import epson_scan as scanner
+
+        log("[*] بدء المسح الضوئي عبر WIA بدقة 300 dpi ... (ضع الورقة المطبوعة على الزجاج)")
+        ok, info = scanner.scan_to_file(None, "", 300, log=log)
+        if not ok:
+            log("[!] فشل المسح الضوئي: %s" % info)
+            return False
+        log("[✓] تم المسح: %s" % info)
+        log("[*] تحليل جودة الطباعة وإعداد التقرير ...")
+        model = ui_sync(lambda: state["model"])
+        model_name = model.name if model is not None else ""
+        serial = ""
+        try:
+            snap = dev.read_status()
+            if snap.available and snap.status.valid and snap.status.serial:
+                serial = snap.status.serial
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            rep = scanner.analyze_image(info)
+        except Exception as exc:  # noqa: BLE001
+            log("[!] تعذّر تحليل الصورة: %s" % exc)
+            return False
+        text, summary = scanner.format_report_ar(rep, model_name, serial)
+        for line in text.splitlines():
+            log(line)
+        saved = scanner.write_report(REPORTS_DIR, text)
+        log("[i] حُفظ التقرير في: %s" % saved)
+        ui_sync(lambda: messagebox.showinfo(
+            "تقرير حالة الطباعة", summary + "\n\nحُفظ التقرير في:\n" + saved, parent=root))
+        return bool(rep.get("has_print"))
+
     def task_reset_waste():
         return task_reset("waste")
 
@@ -1259,10 +1391,10 @@ def main(argv=None) -> int:
         description="صيانة طابعات Epson على مستوى الفيرموير: تنظيف الفوهات وتصفير عدّادات الوسادة عبر USB مباشرة.",
         epilog="الأمثلة:  epson_cleaner.py gui | epson_cleaner.py detect | epson_cleaner.py models --filter L3150 | "
                "epson_cleaner.py status | epson_cleaner.py counters | epson_cleaner.py clean normal | "
-               "epson_cleaner.py reset\n" + CREDITS)
+               "epson_cleaner.py reset | epson_cleaner.py scan\n" + CREDITS)
     parser.add_argument("command", nargs="?", default="gui",
                         choices=["gui", "list", "detect", "models", "status", "counters",
-                                 "nozzle", "clean", "power", "reset", "reset-ink"],
+                                 "nozzle", "clean", "power", "reset", "reset-ink", "scan"],
                         help="الأمر المطلوب (الافتراضي: الواجهة الرسومية gui)")
     parser.add_argument("level", nargs="?", default="normal",
                         choices=["gentle", "normal", "medium", "strong"],
@@ -1278,6 +1410,12 @@ def main(argv=None) -> int:
                         help="للأمر reset: تأكيد تلقائي والمتابعة رغم التحذيرات (بدون أسئلة)")
     parser.add_argument("--usb-soft-reset", action="store_true",
                         help="إعادة تشغيل منفذ USB برمجياً للطابعة قبل تنفيذ الأمر (تستخدمها إن لم تستجب الطابعة لجلسة D4)")
+    parser.add_argument("--image", default="",
+                        help="للأمر scan: تحليل صورة جاهزة بدلاً من المسح الضوئي المباشر")
+    parser.add_argument("--scanner", default="",
+                        help="للأمر scan: جزء من اسم الماسح الضوئي المطلوب (الافتراضي: EPSON ثم أول ماسح متاح)")
+    parser.add_argument("--dpi", type=int, default=300,
+                        help="للأمر scan: دقة المسح الضوئي (الافتراضي 300)")
     parser.add_argument("-v", "--verbose", action="store_true", help="عرض تفاصيل بروتوكول الاتصال")
     args = parser.parse_args(argv)
 
@@ -1313,6 +1451,8 @@ def main(argv=None) -> int:
         return cmd_list(dev)
     if cmd == "status":
         return cmd_status(dev)
+    if cmd == "scan":
+        return cmd_scan(db, dev, args)
 
     if cmd == "gui":
         initial = None
