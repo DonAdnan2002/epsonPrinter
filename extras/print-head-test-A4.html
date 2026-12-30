@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ورقة اختبار رأس الطابعة - A4</title>
+  <!-- تحميل خط Cairo للعربية و Inter للأرقام والإنجليزية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- تحميل Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* إعدادات الخطوط الأساسية */
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .font-mono-num {
+      font-family: 'Inter', monospace;
+    }
+
+    /* إجبار المتصفح على طباعة الألوان والخلفيات بدقة 100% */
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+
+    /* أبعاد ورقة A4 الحقيقية */
+    .a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ألوان قنوات الحبر النقية لفحص الفوهات */
+    .ink-c { background-color: #00FFFF; }
+    .ink-m { background-color: #FF00FF; }
+    .ink-y { background-color: #FFFF00; }
+    .ink-k { background-color: #000000; }
+
+    /* ألوان ثانوية لاختبار الدمج */
+    .ink-r { background-color: #FF0000; }
+    .ink-g { background-color: #00FF00; }
+    .ink-b { background-color: #0000FF; }
+
+    /* تدرجات الألوان */
+    .grad-c { background: linear-gradient(to left, #00FFFF 0%, #FFFFFF 100%); }
+    .grad-m { background: linear-gradient(to left, #FF00FF 0%, #FFFFFF 100%); }
+    .grad-y { background: linear-gradient(to left, #FFFF00 0%, #FFFFFF 100%); }
+    .grad-k { background: linear-gradient(to left, #000000 0%, #FFFFFF 100%); }
+
+    /* تدرجات الطيف والتداخلات اللونية المتقاطعة */
+    .grad-rainbow {
+      background: linear-gradient(to left, #FF0000 0%, #FF7F00 14%, #FFFF00 28%, #00FF00 42%, #00FFFF 57%, #0000FF 71%, #7F00FF 85%, #FF00FF 100%);
+    }
+    .grad-cm { background: linear-gradient(to left, #00FFFF 0%, #0044FF 50%, #FF00FF 100%); }
+    .grad-my { background: linear-gradient(to left, #FF00FF 0%, #FF0000 50%, #FFFF00 100%); }
+    .grad-yc { background: linear-gradient(to left, #FFFF00 0%, #00CC00 50%, #00FFFF 100%); }
+    .grad-warm { background: linear-gradient(to left, #8B0000 0%, #FF3B00 35%, #FFA500 68%, #FFF066 100%); }
+    .grad-cool { background: linear-gradient(to left, #1E005A 0%, #0044CC 35%, #00B4D8 68%, #90F1EF 100%); }
+
+    /* مزج طرحي حقيقي لمحاكاة تداخل أحبار الطباعة */
+    .blend-multiply {
+      mix-blend-mode: multiply;
+    }
+
+    /* إعدادات الطباعة الصارمة لمقاس A4 بدون هوامش متصفح */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 210mm;
+        height: 297mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .preview-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+
+      .a4-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        transform: none !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+
+    /* تصغير معاينة الورقة بسلاسة على الشاشات الصغيرة */
+    @media screen and (max-width: 860px) {
+      .a4-scale-container {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- شريط التحكم العلوي (يختفي تلقائياً عند الطباعة) -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+      
+      <!-- العنوان -->
+      <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
+            <!-- أيقونة طابعة SVG -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">مصمم ورقة اختبار رأس الطابعة (A4)</h1>
+            <p class="text-xs text-slate-500">فحص الفوهات، المحاذاة، التدرجات وتفريغ الحبر بدقة متجهية</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- أزرار اختيار نوع الورقة -->
+      <div class="flex flex-wrap items-center justify-center gap-2 w-full lg:w-auto">
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button id="btn-color" onclick="setMode('color')" class="mode-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-slate-900 text-white shadow-sm">
+            ملون شامل (CMYK)
+          </button>
+          <button id="btn-spectrum" onclick="setMode('spectrum')" class="mode-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+            طيف وتداخلات (Mix)
+          </button>
+          <button id="btn-bw" onclick="setMode('bw')" class="mode-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+            عادي (أبيض وأسود)
+          </button>
+          <button id="btn-purge" onclick="setMode('purge')" class="mode-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900">
+            تفريغ وتنظيف (Purge)
+          </button>
+        </div>
+
+        <!-- حقل اختياري لاسم الطابعة -->
+        <input
+          id="printer-name-input"
+          type="text"
+          value="Epson L3150"
+          placeholder="اسم الطابعة (اختياري)"
+          oninput="updatePrinterName(this.value)"
+          class="px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 w-36 sm:w-40"
+        />
+
+        <!-- زر الطباعة -->
+        <button onclick="triggerPrint()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-md shadow-blue-600/20 flex items-center gap-2 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/>
+          </svg>
+          طباعة A4 الآن
+        </button>
+      </div>
+    </div>
+
+    <!-- شريط ملاحظة صغيرة للطباعة الصحيحة -->
+    <div class="bg-blue-50 border-t border-blue-100 px-4 py-1.5 text-center text-xs text-blue-800">
+      <strong>تلميح للطباعة المثالية:</strong> في نافذة الطباعة، تأكد من تفعيل خيار <strong>«رسومات الخلفية / Background graphics»</strong> وضبط الحجم على <strong>100% (A4)</strong>.
+    </div>
+  </header>
+
+  <!-- منطقة معاينة ورقة A4 -->
+  <main class="preview-wrapper a4-scale-container flex-1 py-6 px-4 flex justify-center items-start">
+    
+    <!-- الورقة الفعلية بمقاس A4 (210mm × 297mm) -->
+    <section id="a4-paper" class="a4-sheet shadow-2xl border border-slate-300 rounded-sm p-[11mm] flex flex-col justify-between text-black">
+      
+      <!-- علامات الزوايا الأربعة للتحقق من استقامة سحب الورق -->
+      <div class="pointer-events-none absolute top-[5mm] left-[5mm] w-[5mm] h-[5mm] border-t-2 border-l-2 border-black"></div>
+      <div class="pointer-events-none absolute top-[5mm] right-[5mm] w-[5mm] h-[5mm] border-t-2 border-r-2 border-black"></div>
+      <div class="pointer-events-none absolute bottom-[5mm] left-[5mm] w-[5mm] h-[5mm] border-b-2 border-l-2 border-black"></div>
+      <div class="pointer-events-none absolute bottom-[5mm] right-[5mm] w-[5mm] h-[5mm] border-b-2 border-r-2 border-black"></div>
+
+      <!-- 1. ترويسة الورقة -->
+      <div class="border-b-2 border-black pb-2.5 flex items-center justify-between">
+        <div>
+          <h2 id="sheet-title" class="text-[17pt] font-extrabold tracking-tight leading-none text-black">
+            ورقة اختبار وفحص رأس الطابعة (CMYK)
+          </h2>
+          <p class="text-[8.5pt] text-neutral-700 mt-1">
+            اختبار جودة الفوهات، استمرارية تدفق الحبر، دقة المحاذاة، والتدرج اللوني — مقاس A4 قياسي
+          </p>
+        </div>
+        <div class="text-left font-mono-num text-[8.5pt] leading-snug border-r-2 border-neutral-300 pr-3">
+          <div><span class="font-bold">Printer:</span> <span id="sheet-printer">Epson L3150</span></div>
+          <div><span class="font-bold">Mode:</span> <span id="sheet-mode-tag">CMYK FULL</span></div>
+          <div><span class="font-bold">Date:</span> <span id="sheet-date"></span></div>
+        </div>
+      </div>
+
+      <!-- المحتوى المتغير حسب الوضع المختار (ملون / أبيض وأسود / تفريغ) -->
+      <div id="dynamic-test-content" class="flex-1 flex flex-col justify-between py-3 gap-3">
+        <!-- يتم توليد الأنماط بدقة عبر JavaScript -->
+      </div>
+
+      <!-- تذييل الورقة ودليل التشخيص السريع -->
+      <div class="border-t-2 border-black pt-2 flex items-center justify-between gap-4 text-[7.8pt] text-neutral-800">
+        <div class="flex-1 grid grid-cols-3 gap-2">
+          <div class="border border-neutral-300 rounded px-2 py-1">
+            <strong class="block text-black">1. خطوط متقطعة أو مفقودة:</strong>
+            <span>انسداد جزئي في فوهات اللون المتأثر ← قم بتنظيف الرأس.</span>
+          </div>
+          <div class="border border-neutral-300 rounded px-2 py-1">
+            <strong class="block text-black">2. أشرطة باهتة (Banding):</strong>
+            <span>ضعف تدفق الحبر أو هواء في الأنابيب ← تنظيف عميق.</span>
+          </div>
+          <div class="border border-neutral-300 rounded px-2 py-1">
+            <strong class="block text-black">3. تداخل أو ظل في النص:</strong>
+            <span>انحراف في اتجاه الرأس ← نفّذ محاذاة رأس الطباعة.</span>
+          </div>
+        </div>
+        <div class="text-left font-mono-num text-[7.5pt] text-neutral-600 shrink-0">
+          <div>A4 (210 × 297 mm)</div>
+          <div>100% Scale • Vector Test</div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // الحالة الحالية لوضع الورقة
+    let currentMode = 'color';
+
+    /**
+     * توليد شبكة فحص الفوهات المتدرجة (Nozzle Check Pattern) بصيغة SVG متجهية حادة
+     * تحاكي نمط فحص فوهات طابعات Epson لكشف أي فوهة مسدودة بسهولة
+     */
+    function buildNozzleSVG(strokeColor, label) {
+      let lines = '';
+      // رسم 4 صفوف من الخطوط الدقيقة المتدرجة (نمط سلم الفوهات)
+      const cols = 18;
+      const colW = 14;
+      for (let i = 0; i < cols; i++) {
+        const x1 = 4 + i * colW;
+        const x2 = x1 + colW - 2;
+        const stepY = 6 + (i % 4) * 5;
+        lines += `<line x1="${x1}" y1="${stepY}" x2="${x2}" y2="${stepY}" stroke="${strokeColor}" stroke-width="1.2" />`;
+        lines += `<line x1="${x1}" y1="${stepY + 22}" x2="${x2}" y2="${stepY + 22}" stroke="${strokeColor}" stroke-width="0.7" />`;
+      }
+      // خطوط أفقية مستمرة دقيقة لاختبار الاستقامة
+      lines += `<line x1="4" y1="48" x2="256" y2="48" stroke="${strokeColor}" stroke-width="0.8" />`;
+      lines += `<line x1="4" y1="53" x2="256" y2="53" stroke="${strokeColor}" stroke-width="1.5" />`;
+
+      return `
+        <div class="border border-neutral-300 rounded p-1.5 bg-white">
+          <div class="flex justify-between items-center text-[7.5pt] font-bold mb-1">
+            <span>${label}</span>
+            <span class="font-mono-num text-[7pt] text-neutral-500">0.7pt / 1.2pt</span>
+          </div>
+          <svg viewBox="0 0 260 58" class="w-full h-[14mm] block">
+            ${lines}
+          </svg>
+        </div>
+      `;
+    }
+
+    /**
+     * توليد هدف المحاذاة والدقة (Alignment & Sharpness Target) بصيغة SVG
+     */
+    function buildAlignmentSVG(isColor) {
+      const c1 = isColor ? '#00FFFF' : '#000000';
+      const c2 = isColor ? '#FF00FF' : '#404040';
+      const c3 = isColor ? '#000000' : '#000000';
+      let vLines = '';
+      for (let x = 10; x <= 110; x += 5) {
+        vLines += `<line x1="${x}" y1="6" x2="${x}" y2="44" stroke="#000000" stroke-width="${x % 10 === 0 ? 1 : 0.45}" />`;
+      }
+      return `
+        <svg viewBox="0 0 240 50" class="w-full h-[16mm] block">
+          <!-- خطوط عمودية متقاربة لاختبار المحاذاة الثنائية (Bi-Directional) -->
+          ${vLines}
+          <!-- دوائر متحدة المركز مع تقاطع -->
+          <g transform="translate(150, 25)">
+            <circle cx="0" cy="0" r="20" fill="none" stroke="${c3}" stroke-width="0.8" />
+            <circle cx="0" cy="0" r="14" fill="none" stroke="${c1}" stroke-width="1.2" />
+            <circle cx="0" cy="0" r="8" fill="none" stroke="${c2}" stroke-width="1.2" />
+            <circle cx="0" cy="0" r="2.5" fill="${c3}" />
+            <line x1="-23" y1="0" x2="23" y2="0" stroke="${c3}" stroke-width="0.6" />
+            <line x1="0" y1="-23" x2="0" y2="23" stroke="${c3}" stroke-width="0.6" />
+          </g>
+          <!-- خطوط مائلة لاختبار التعرج -->
+          <g transform="translate(190, 5)">
+            <rect x="0" y="0" width="40" height="40" fill="none" stroke="#000" stroke-width="0.8"/>
+            <line x1="0" y1="0" x2="40" y2="40" stroke="${c3}" stroke-width="0.8"/>
+            <line x1="40" y1="0" x2="0" y2="40" stroke="${c2}" stroke-width="0.8"/>
+            <line x1="0" y1="20" x2="40" y2="20" stroke="${c1}" stroke-width="0.8"/>
+            <line x1="20" y1="0" x2="20" y2="40" stroke="${c3}" stroke-width="0.8"/>
+          </g>
+        </svg>
+      `;
+    }
+
+    /**
+     * توليد رسم متجهي لتداخلات أحبار CMY الطرحية (Venn Overlap)
+     * يوضح مزج السماوي + الأرجواني + الأصفر لإنتاج الأحمر والأخضر والأزرق والأسود المركب
+     */
+    function buildColorOverlapVennSVG() {
+      return `
+        <svg viewBox="0 0 140 110" class="w-full h-[30mm] block">
+          <rect x="0" y="0" width="140" height="110" fill="#ffffff" />
+          <g style="isolation: isolate;">
+            <circle cx="54" cy="44" r="32" fill="#00FFFF" class="blend-multiply" />
+            <circle cx="86" cy="44" r="32" fill="#FF00FF" class="blend-multiply" />
+            <circle cx="70" cy="70" r="32" fill="#FFFF00" class="blend-multiply" />
+          </g>
+          <!-- تسميات القنوات والتقاطعات -->
+          <text x="36" y="38" font-size="8" font-weight="700" fill="#000" font-family="Inter, sans-serif">C</text>
+          <text x="98" y="38" font-size="8" font-weight="700" fill="#000" font-family="Inter, sans-serif">M</text>
+          <text x="67" y="92" font-size="8" font-weight="700" fill="#000" font-family="Inter, sans-serif">Y</text>
+          <text x="66.5" y="57" font-size="6.5" font-weight="700" fill="#fff" font-family="Inter, sans-serif">K</text>
+        </svg>
+      `;
+    }
+
+    /**
+     * توليد شبكة التداخل اللوني المتقاطعة (Color Weave / Bleed Test)
+     * لاختبار تداخل الألوان عند الحدود وعدم تسييل الحبر (Ink Bleeding)
+     */
+    function buildColorWeaveSVG() {
+      const hColors = ['#00FFFF', '#FF00FF', '#FFFF00', '#FF3B00', '#00CC44'];
+      const vColors = ['#FFFF00', '#00FFFF', '#FF00FF', '#0044FF', '#FF0066'];
+      let hBars = '';
+      let vBars = '';
+
+      hColors.forEach((c, i) => {
+        const y = 8 + i * 20;
+        hBars += `<rect x="6" y="${y}" width="128" height="12" fill="${c}" class="blend-multiply" />`;
+      });
+      vColors.forEach((c, i) => {
+        const x = 14 + i * 24;
+        vBars += `<rect x="${x}" y="4" width="14" height="102" fill="${c}" class="blend-multiply" />`;
+      });
+
+      return `
+        <svg viewBox="0 0 140 110" class="w-full h-[30mm] block">
+          <rect x="0" y="0" width="140" height="110" fill="#ffffff" />
+          <g style="isolation: isolate;">
+            ${hBars}
+            ${vBars}
+          </g>
+        </svg>
+      `;
+    }
+
+    /**
+     * توليد دائرة الطيف اللوني ذات 12 قطاعاً وحلقات تشبّع متعددة (Color Wheel)
+     */
+    function buildColorWheelSVG() {
+      const wheelColors = [
+        '#FF0000', '#FF6600', '#FFCC00', '#FFFF00',
+        '#66EE00', '#00CC44', '#00CCCC', '#00FFFF',
+        '#0066FF', '#4400FF', '#AA00FF', '#FF00AA'
+      ];
+      const cx = 70, cy = 55;
+      const rings = [
+        { rOuter: 48, rInner: 33, opacity: 1.0 },
+        { rOuter: 33, rInner: 20, opacity: 0.65 },
+        { rOuter: 20, rInner: 8, opacity: 0.35 }
+      ];
+
+      let paths = '';
+      const step = (2 * Math.PI) / wheelColors.length;
+
+      rings.forEach(ring => {
+        wheelColors.forEach((color, i) => {
+          const a1 = i * step - Math.PI / 2;
+          const a2 = (i + 1) * step - Math.PI / 2;
+          const x1 = cx + ring.rOuter * Math.cos(a1);
+          const y1 = cy + ring.rOuter * Math.sin(a1);
+          const x2 = cx + ring.rOuter * Math.cos(a2);
+          const y2 = cy + ring.rOuter * Math.sin(a2);
+          const x3 = cx + ring.rInner * Math.cos(a2);
+          const y3 = cy + ring.rInner * Math.sin(a2);
+          const x4 = cx + ring.rInner * Math.cos(a1);
+          const y4 = cy + ring.rInner * Math.sin(a1);
+
+          paths += `<path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${ring.rOuter} ${ring.rOuter} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${x3.toFixed(1)} ${y3.toFixed(1)} A ${ring.rInner} ${ring.rInner} 0 0 0 ${x4.toFixed(1)} ${y4.toFixed(1)} Z" fill="${color}" fill-opacity="${ring.opacity}" stroke="#ffffff" stroke-width="0.4" />`;
+        });
+      });
+
+      return `
+        <svg viewBox="0 0 140 110" class="w-full h-[30mm] block">
+          <rect x="0" y="0" width="140" height="110" fill="#ffffff" />
+          ${paths}
+          <circle cx="${cx}" cy="${cy}" r="7.5" fill="#000000" />
+        </svg>
+      `;
+    }
+
+    /**
+     * توليد قالب الوضع الملون الشامل (CMYK) مع ألوان موسّعة وتداخلات لونية
+     */
+    function renderColorMode() {
+      // لوحة ألوان ثانوية وفرعية ودرجات بشرة وطبيعة (10 ألوان إضافية)
+      const extendedPalette = [
+        { name: 'RED', hex: '#FF0000', dark: true },
+        { name: 'ORANGE', hex: '#FF6B00', dark: true },
+        { name: 'AMBER', hex: '#FFB800', dark: false },
+        { name: 'LIME', hex: '#76D700', dark: false },
+        { name: 'GREEN', hex: '#00B140', dark: true },
+        { name: 'TEAL', hex: '#009B9B', dark: true },
+        { name: 'BLUE', hex: '#0047FF', dark: true },
+        { name: 'VIOLET', hex: '#7B00E0', dark: true },
+        { name: 'SKIN', hex: '#E0A382', dark: false },
+        { name: 'BROWN', hex: '#7A4324', dark: true }
+      ];
+
+      const swatchHTML = extendedPalette.map(sw => `
+        <div class="border border-neutral-400 rounded-sm overflow-hidden flex flex-col">
+          <div style="background-color: ${sw.hex}; color: ${sw.dark ? '#fff' : '#000'};" class="h-[10mm] flex items-center justify-center text-[6.5pt] font-bold font-mono-num">
+            ${sw.name}
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <!-- القسم 1: شبكة فحص الفوهات الدقيقة لكل قناة (4 أعمدة مدمجة) -->
+        <div>
+          <div class="text-[8.5pt] font-bold mb-1 flex items-center justify-between">
+            <span>1. شبكة فحص الفوهات الدقيقة (CMYK Nozzle Check)</span>
+            <span class="text-[7pt] font-normal text-neutral-600">تأكد من استمرارية الخطوط دون فراغات</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            ${buildNozzleSVG('#000000', 'Black (K)')}
+            ${buildNozzleSVG('#00FFFF', 'Cyan (C)')}
+            ${buildNozzleSVG('#FF00FF', 'Magenta (M)')}
+            ${buildNozzleSVG('#E6E600', 'Yellow (Y)')}
+          </div>
+        </div>
+
+        <!-- القسم 2: الكثافة الأساسية + لوحة الألوان المركبة الموسّعة -->
+        <div>
+          <div class="text-[8.5pt] font-bold mb-1 flex items-center justify-between">
+            <span>2. كثافة القنوات الأساسية والألوان المركّبة (14 لوناً)</span>
+            <span class="text-[7pt] font-normal text-neutral-600">فحص نقاء الألوان الأساسية، الثانوية، ودرجات البشرة</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 mb-1.5">
+            <div class="border border-neutral-400 rounded-sm overflow-hidden">
+              <div class="ink-c h-[11mm] w-full"></div>
+              <div class="text-center text-[6.8pt] font-bold py-0.5 bg-neutral-50 font-mono-num">CYAN 100%</div>
+            </div>
+            <div class="border border-neutral-400 rounded-sm overflow-hidden">
+              <div class="ink-m h-[11mm] w-full"></div>
+              <div class="text-center text-[6.8pt] font-bold py-0.5 bg-neutral-50 font-mono-num">MAGENTA 100%</div>
+            </div>
+            <div class="border border-neutral-400 rounded-sm overflow-hidden">
+              <div class="ink-y h-[11mm] w-full"></div>
+              <div class="text-center text-[6.8pt] font-bold py-0.5 bg-neutral-50 font-mono-num">YELLOW 100%</div>
+            </div>
+            <div class="border border-neutral-400 rounded-sm overflow-hidden">
+              <div class="ink-k h-[11mm] w-full"></div>
+              <div class="text-center text-[6.8pt] font-bold py-0.5 bg-neutral-50 font-mono-num">BLACK 100%</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-10 gap-1">
+            ${swatchHTML}
+          </div>
+        </div>
+
+        <!-- القسم 3: التداخلات اللونية ومزج الأحبار (Overlaps & Blending) -->
+        <div>
+          <div class="text-[8.5pt] font-bold mb-1 flex items-center justify-between">
+            <span>3. اختبارات التداخل اللوني ومزج الأحبار (Color Overlaps & Wheel)</span>
+            <span class="text-[7pt] font-normal text-neutral-600">فحص دقة تطابق الألوان، المزج الطرحي، ومنع تسييل الحواف</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="border border-neutral-300 rounded p-1.5 bg-white">
+              <div class="text-[7pt] font-bold text-center mb-0.5">تداخل CMY الطرحي (Venn)</div>
+              ${buildColorOverlapVennSVG()}
+            </div>
+            <div class="border border-neutral-300 rounded p-1.5 bg-white">
+              <div class="text-[7pt] font-bold text-center mb-0.5">تداخل شبكي (Ink Bleed)</div>
+              ${buildColorWeaveSVG()}
+            </div>
+            <div class="border border-neutral-300 rounded p-1.5 bg-white">
+              <div class="text-[7pt] font-bold text-center mb-0.5">دائرة الطيف والتشبّع (12×3)</div>
+              ${buildColorWheelSVG()}
+            </div>
+          </div>
+        </div>
+
+        <!-- القسم 4: الطيف الكامل والتدرجات المتقاطعة -->
+        <div>
+          <div class="text-[8.5pt] font-bold mb-1 flex items-center justify-between">
+            <span>4. الطيف الكامل والتدرجات المتداخلة (Spectrum & Cross-Gradients)</span>
+            <span class="text-[7pt] font-normal text-neutral-600">انتقال سلس بين الألوان دون خطوط فصل مفاجئة</span>
+          </div>
+          <div class="space-y-1.5">
+            <!-- شريط الطيف الكامل -->
+            <div class="grad-rainbow h-[8mm] w-full border border-neutral-400 rounded-sm"></div>
+            <!-- تدرجات متقاطعة بين قناتين -->
+            <div class="grid grid-cols-3 gap-1.5">
+              <div class="border border-neutral-300 rounded-sm overflow-hidden">
+                <div class="grad-cm h-[6mm] w-full"></div>
+                <div class="text-center text-[6.5pt] font-mono-num bg-neutral-50 font-bold">C ↔ B ↔ M</div>
+              </div>
+              <div class="border border-neutral-300 rounded-sm overflow-hidden">
+                <div class="grad-my h-[6mm] w-full"></div>
+                <div class="text-center text-[6.5pt] font-mono-num bg-neutral-50 font-bold">M ↔ R ↔ Y</div>
+              </div>
+              <div class="border border-neutral-300 rounded-sm overflow-hidden">
+                <div class="grad-yc h-[6mm] w-full"></div>
+                <div class="text-center text-[6.5pt] font-mono-num bg-neutral-50 font-bold">Y ↔ G ↔ C</div>
+              </div>
+            </div>
+            <!-- تدرجات CMYK النقية -->
+            <div class="grid grid-cols-4 gap-1.5">
+              <div class="grad-c h-[5mm] border border-neutral-300 rounded-sm"></div>
+              <div class="grad-m h-[5mm] border border-neutral-300 rounded-sm"></div>
+              <div class="grad-y h-[5mm] border border-neutral-300 rounded-sm"></div>
+              <div class="grad-k h-[5mm] border border-neutral-300 rounded-sm"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- القسم 5: المحاذاة ودقة النصوص الملونة -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="border border-neutral-300 rounded p-1.5">
+            <div class="text-[8pt] font-bold mb-0.5">5. المحاذاة وتطابق القنوات</div>
+            ${buildAlignmentSVG(true)}
+          </div>
+          <div class="border border-neutral-300 rounded p-1.5 flex flex-col justify-between">
+            <div class="text-[8pt] font-bold mb-0.5">6. وضوح النصوص الملونة والدقيقة</div>
+            <div class="space-y-0.5 leading-tight">
+              <p style="font-size: 9.5pt;" class="font-bold text-black">نص أسود حاد 9.5pt — اختبار الحواف والوضوح</p>
+              <p style="font-size: 8.5pt;" class="font-bold">
+                <span style="color:#E60000;">أحمر</span> •
+                <span style="color:#008A2E;">أخضر</span> •
+                <span style="color:#0044DD;">أزرق</span> •
+                <span style="color:#D95F00;">برتقالي</span> •
+                <span style="color:#8800CC;">بنفسجي</span>
+              </p>
+              <p style="font-size: 7pt;" class="text-neutral-800">نص دقيق 7pt — التحقق من عدم وجود ظل مزدوج بين الألوان</p>
+              <p style="font-size: 6pt;" class="font-mono-num">Micro 6pt — ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * توليد قالب "طيف وتداخلات مكثفة" (Pro Color & Overlaps)
+     * يحتوي على لوحة 24 لوناً (ColorChecker)، تداخلات هندسية وموجية، ومصفوفة مزج ثنائية الأبعاد
+     */
+    function renderSpectrumMode() {
+      // لوحة 24 لوناً قياسية لفحص دقة الألوان والصور الفوتوغرافية
+      const checker24 = [
+        { n: 'Dark Skin', c: '#735244' }, { n: 'Light Skin', c: '#C29682' }, { n: 'Blue Sky', c: '#627A9D' },
+        { n: 'Foliage', c: '#576C43' }, { n: 'Blue Flower', c: '#8580B1' }, { n: 'Bluish Green', c: '#67BDBA' },
+        { n: 'Orange', c: '#D67E2C' }, { n: 'Purplish Blue', c: '#505BA6' }, { n: 'Moderate Red', c: '#C15A63' },
+        { n: 'Purple', c: '#5E3C6C' }, { n: 'Yellow Green', c: '#9DBC40' }, { n: 'Orange Yellow', c: '#E0A32E' },
+        { n: 'Pure Blue', c: '#0047FF' }, { n: 'Pure Green', c: '#00B140' }, { n: 'Pure Red', c: '#E60023' },
+        { n: 'Pure Yellow', c: '#FFD500' }, { n: 'Pure Magenta', c: '#E6007E' }, { n: 'Pure Cyan', c: '#00B5E2' },
+        { n: 'Coral', c: '#FF5E5B' }, { n: 'Turquoise', c: '#00CECB' }, { n: 'Indigo', c: '#3A0CA3' },
+        { n: 'Emerald', c: '#10B981' }, { n: 'Crimson', c: '#9B111E' }, { n: 'Rich Black', c: '#111111' }
+      ];
+
+      const checkerHTML = checker24.map(item => `
+        <div class="border border-neutral-400 rounded-sm overflow-hidden flex flex-col">
+          <div style="background-color: ${item.c};" class="h-[13mm] w-full"></div>
+          <div class="text-center text-[6pt] font-mono-num font-bold py-0.5 bg-white truncate px-0.5">${item.n}</div>
+        </div>
+      `).join('');
+
+      // توليد مصفوفة تداخل موجية متداخلة (Overlapping Color Ribbons SVG)
+      const ribbonsSVG = `
+        <svg viewBox="0 0 520 95" class="w-full h-[30mm] block">
+          <rect x="0" y="0" width="520" height="95" fill="#ffffff" />
+          <g style="isolation: isolate;">
+            <path d="M0,25 Q130,0 260,45 T520,25 L520,60 Q390,85 260,40 T0,60 Z" fill="#00FFFF" class="blend-multiply" />
+            <path d="M0,65 Q130,90 260,45 T520,65 L520,30 Q390,5 260,50 T0,30 Z" fill="#FF00FF" class="blend-multiply" />
+            <path d="M0,45 Q130,10 260,75 T520,45 L520,72 Q390,95 260,32 T0,72 Z" fill="#FFFF00" class="blend-multiply" />
+            <!-- دوائر متداخلة على طول الموجات -->
+            <circle cx="85" cy="48" r="26" fill="#00FFFF" class="blend-multiply" />
+            <circle cx="115" cy="48" r="26" fill="#FF00FF" class="blend-multiply" />
+            <circle cx="260" cy="48" r="28" fill="#FFFF00" class="blend-multiply" />
+            <circle cx="290" cy="48" r="28" fill="#00FFFF" class="blend-multiply" />
+            <circle cx="405" cy="48" r="26" fill="#FF00FF" class="blend-multiply" />
+            <circle cx="435" cy="48" r="26" fill="#FFFF00" class="blend-multiply" />
+          </g>
+        </svg>
+      `;
+
+      return `
+        <!-- القسم 1: لوحة 24 لوناً قياسية -->
+        <div>
+          <div class="text-[8.5pt] font-bold mb-1 flex items-center justify-between">
+            <span>1. لوحة الألوان القياسية (24-Color Photo & Skin Tone Checker)</span>
+            <span class="text-[7pt] font-normal text-neutral-600">اختبار دقة الألوان الطبيعية، البشرة، والألوان المشبعة</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5">
+            ${checkerHTML}
+          </div>
+        </div>
+
+        <!-- القسم 2: تداخلات هندسية وموجية متعددة الطبقات -->
+        <div>
+          <div class="text-[8.5pt] font-bold mb-1 flex items-center justify-between">
+            <span>2. تداخلات موجية وهندسية (Multi-Layer Ink Overprint)</span>
+            <span class="text-[7pt] font-normal text-neutral-600">مزج ثلاثي للطبقات لاختبار التغطية الكثيفة دون تلطيخ</span>
+          </div>
+          <div class="border border-neutral-300 rounded overflow-hidden bg-white mb-2">
+            ${ribbonsSVG}
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="border border-neutral-300 rounded p-1 bg-white">
+              ${buildColorOverlapVennSVG()}
+            </div>
+            <div class="border border-neutral-300 rounded p-1 bg-white">
+              ${buildColorWeaveSVG()}
+            </div>
+            <div class="border border-neutral-300 rounded p-1 bg-white">
+              ${buildColorWheelSVG()}
+            </div>
+          </div>
+        </div>
+
+        <!-- القسم 3: أشرطة الطيف والتدرجات المتداخلة -->
+        <div>
+          <div class="text-[8.5pt] font-bold mb-1 flex items-center justify-between">
+            <span>3. أشرطة الطيف والتدرجات الحارة والباردة (Full Spectrum Ramps)</span>
+            <span class="text-[7pt] font-normal text-neutral-600">تأكد من نعومة الانتقال اللوني الكامل 360°</span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="grad-rainbow h-[9mm] w-full border border-neutral-400 rounded-sm"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="grad-warm h-[7mm] border border-neutral-300 rounded-sm"></div>
+              <div class="grad-cool h-[7mm] border border-neutral-300 rounded-sm"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div class="grad-cm h-[6.5mm] border border-neutral-300 rounded-sm"></div>
+              <div class="grad-my h-[6.5mm] border border-neutral-300 rounded-sm"></div>
+              <div class="grad-yc h-[6.5mm] border border-neutral-300 rounded-sm"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * توليد قالب الوضع العادي (أبيض وأسود / رمادي فقط)
+     */
+    function renderBWMode() {
+      // توليد مربعات التدرج الرمادي من 100% إلى 10%
+      const steps = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10];
+      const grayBoxes = steps.map(pct => {
+        const val = Math.round(255 - (pct / 100) * 255);
+        const textColor = pct >= 50 ? '#ffffff' : '#000000';
+        return `
+          <div class="border border-neutral-400 rounded-sm overflow-hidden flex flex-col">
+            <div style="background-color: rgb(${val},${val},${val}); color: ${textColor};" class="h-[16mm] flex items-center justify-center font-mono-num text-[7.5pt] font-bold">
+              ${pct}%
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <!-- القسم 1: شبكة فحص فوهات الأسود المكثفة -->
+        <div>
+          <div class="text-[9pt] font-bold mb-1.5 flex items-center justify-between">
+            <span>1. شبكة فحص فوهات الحبر الأسود (Black Nozzle Check)</span>
+            <span class="text-[7.5pt] font-normal text-neutral-600">فحص مزدوج لصفوف فوهات الحبر الأسود بدقة عالية</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${buildNozzleSVG('#000000', 'القناة السوداء — المجموعة (أ)')}
+            ${buildNozzleSVG('#000000', 'القناة السوداء — المجموعة (ب)')}
+          </div>
+        </div>
+
+        <!-- القسم 2: شريط الكثافة السوداء الكاملة -->
+        <div>
+          <div class="text-[9pt] font-bold mb-1.5 flex items-center justify-between">
+            <span>2. شريط التغطية السوداء الكاملة (100% Pure Black Density)</span>
+            <span class="text-[7.5pt] font-normal text-neutral-600">تحقق من سواد موحّد وخالٍ من الخطوط البيضاء الأفقية</span>
+          </div>
+          <div class="ink-k h-[22mm] w-full rounded border border-black flex items-center justify-center">
+            <span class="text-white text-[9pt] font-bold tracking-widest font-mono-num">PURE BLACK 100% SOLID BAR</span>
+          </div>
+        </div>
+
+        <!-- القسم 3: مقياس التدرج الرمادي العشري -->
+        <div>
+          <div class="text-[9pt] font-bold mb-1.5 flex items-center justify-between">
+            <span>3. مقياس التدرج الرمادي (10-Step Grayscale & Smooth Ramp)</span>
+            <span class="text-[7.5pt] font-normal text-neutral-600">تمييز الدرجات من الأسود الداكن حتى الرمادي الفاتح</span>
+          </div>
+          <div class="grid grid-cols-10 gap-1.5 mb-2">
+            ${grayBoxes}
+          </div>
+          <div class="grad-k h-[9mm] w-full border border-neutral-400 rounded-sm"></div>
+        </div>
+
+        <!-- القسم 4: المحاذاة واختبار النصوص بمقاسات متعددة -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="border border-neutral-400 rounded p-2.5">
+            <div class="text-[8.5pt] font-bold mb-1.5">4. هدف المحاذاة والحدة الهندسية</div>
+            ${buildAlignmentSVG(false)}
+          </div>
+          <div class="border border-neutral-400 rounded p-2.5 flex flex-col justify-between">
+            <div class="text-[8.5pt] font-bold mb-1">5. اختبار دقة النصوص والمستندات</div>
+            <div class="space-y-1 leading-tight">
+              <p style="font-size: 12pt;" class="font-extrabold">عنوان عريض 12pt — فحص الحدة والتباين</p>
+              <p style="font-size: 10pt;">نص مستند عادي 10pt — طباعة واضحة بدون تقطع أو تلطيخ.</p>
+              <p style="font-size: 8pt;">نص صغير 8pt — The quick brown fox jumps over the lazy dog 0123456789</p>
+              <p style="font-size: 6.5pt;">نص دقيق جداً 6.5pt — اختبار قراءة الحواشي والأرقام الصغيرة في الفواتير</p>
+              <p style="font-size: 5.5pt;" class="font-mono-num">Micro 5.5pt — ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 !@#$%^&*()</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * توليد قالب التفريغ والتنظيف المكثف (Heavy Purge Sheet)
+     * مفيد لدفع الحبر عبر الفوهات المسدودة جزئياً دون استهلاك دورة تنظيف رأس كاملة
+     */
+    function renderPurgeMode() {
+      return `
+        <div class="text-[9pt] bg-neutral-100 border border-neutral-300 rounded px-3 py-1.5 text-neutral-800">
+          <strong>وضع التفريغ والتنظيف (Purge):</strong> مصمم لدفع الحبر بسلاسة عبر قنوات CMYK الأربعة لتنشيط الفوهات الخاملة وإخراج فقاعات الهواء الدقيقة.
+        </div>
+
+        <div class="flex-1 grid grid-cols-1 gap-3 my-1">
+          <!-- شريط سماوي ضخم -->
+          <div class="flex flex-col border border-neutral-400 rounded overflow-hidden">
+            <div class="ink-c flex-1 min-h-[42mm] w-full"></div>
+            <div class="bg-white px-3 py-1 flex justify-between text-[8pt] font-bold font-mono-num border-t border-neutral-300">
+              <span>CYAN PURGE BLOCK (C = 100%)</span>
+              <span>#00FFFF</span>
+            </div>
+          </div>
+
+          <!-- شريط أرجواني ضخم -->
+          <div class="flex flex-col border border-neutral-400 rounded overflow-hidden">
+            <div class="ink-m flex-1 min-h-[42mm] w-full"></div>
+            <div class="bg-white px-3 py-1 flex justify-between text-[8pt] font-bold font-mono-num border-t border-neutral-300">
+              <span>MAGENTA PURGE BLOCK (M = 100%)</span>
+              <span>#FF00FF</span>
+            </div>
+          </div>
+
+          <!-- شريط أصفر ضخم -->
+          <div class="flex flex-col border border-neutral-400 rounded overflow-hidden">
+            <div class="ink-y flex-1 min-h-[42mm] w-full"></div>
+            <div class="bg-white px-3 py-1 flex justify-between text-[8pt] font-bold font-mono-num border-t border-neutral-300">
+              <span>YELLOW PURGE BLOCK (Y = 100%)</span>
+              <span>#FFFF00</span>
+            </div>
+          </div>
+
+          <!-- شريط أسود ضخم -->
+          <div class="flex flex-col border border-neutral-400 rounded overflow-hidden">
+            <div class="ink-k flex-1 min-h-[42mm] w-full"></div>
+            <div class="bg-white px-3 py-1 flex justify-between text-[8pt] font-bold font-mono-num border-t border-neutral-300">
+              <span>BLACK PURGE BLOCK (K = 100%)</span>
+              <span>#000000</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * تبديل الوضع وتحديث واجهة الأزرار ومحتوى ورقة A4
+     */
+    function setMode(mode) {
+      currentMode = mode;
+      const container = document.getElementById('dynamic-test-content');
+      const titleEl = document.getElementById('sheet-title');
+      const tagEl = document.getElementById('sheet-mode-tag');
+
+      // تحديث تنسيق الأزرار
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.remove('bg-slate-900', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-600', 'hover:text-slate-900');
+      });
+      const activeBtn = document.getElementById(`btn-${mode}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-slate-900', 'text-white', 'shadow-sm');
+        activeBtn.classList.remove('text-slate-600', 'hover:text-slate-900');
+      }
+
+      // تحديث محتوى الورقة حسب الوضع
+      if (mode === 'color') {
+        titleEl.textContent = 'ورقة اختبار وفحص رأس الطابعة (ملون وتداخلات)';
+        tagEl.textContent = 'CMYK + OVERLAPS';
+        container.innerHTML = renderColorMode();
+      } else if (mode === 'spectrum') {
+        titleEl.textContent = 'ورقة اختبار الطيف والتداخلات اللونية المكثفة';
+        tagEl.textContent = '24-COLOR + MIX';
+        container.innerHTML = renderSpectrumMode();
+      } else if (mode === 'bw') {
+        titleEl.textContent = 'ورقة اختبار وفحص رأس الطابعة (أبيض وأسود)';
+        tagEl.textContent = 'MONOCHROME / B&W';
+        container.innerHTML = renderBWMode();
+      } else if (mode === 'purge') {
+        titleEl.textContent = 'ورقة تفريغ وتنشيط فوهات الطابعة (Purge)';
+        tagEl.textContent = 'CMYK HEAVY PURGE';
+        container.innerHTML = renderPurgeMode();
+      }
+    }
+
+    /**
+     * تحديث اسم الطابعة المعروض في ترويسة الورقة
+     */
+    function updatePrinterName(val) {
+      const target = document.getElementById('sheet-printer');
+      target.textContent = val.trim() || 'Standard A4 Printer';
+    }
+
+    /**
+     * تشغيل الطباعة المباشرة
+     */
+    function triggerPrint() {
+      try {
+        window.print();
+      } catch (err) {
+        console.error('تعذر فتح نافذة الطباعة:', err);
+      }
+    }
+
+    /**
+     * التهيئة عند تحميل الصفحة
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      // عرض التاريخ الحالي بصيغة واضحة
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      document.getElementById('sheet-date').textContent = dateStr;
+
+      // تحميل الوضع الملون افتراضياً
+      setMode('color');
+    });
+  </script>
+</body>
+</html>

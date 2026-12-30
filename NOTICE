@@ -1,0 +1,11 @@
+EpsonPrinter - صيانة طابعات إبسون على مستوى الفيرموير
+Copyright 2026 عدنان سلطان (Adnan Sultan)
+
+This project is a Python port and reimplementation of Epson maintenance
+protocol logic derived from Epson-Waste-Reset (EWR):
+  https://github.com/RxNaison/Epson-Waste-Reset
+  Copyright 2026 RxNaison
+  Licensed under the Apache License, Version 2.0.
+
+database.json (the printer model database, schema 4) is redistributed
+from EWR under the Apache License, Version 2.0.
